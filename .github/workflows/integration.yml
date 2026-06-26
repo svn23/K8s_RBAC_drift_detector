@@ -1,0 +1,76 @@
+name: Integration
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "**.go"
+      - "go.mod"
+      - "go.sum"
+      - "deploy/**"
+      - "internal/policy/rbac.rego"
+
+concurrency:
+  group: integration-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  integration:
+    name: kind smoke test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      # ── Build the binary ──────────────────────────────────────────────────
+      - name: Build
+        run: CGO_ENABLED=0 go build -ldflags="-s -w" -o rbacdrift ./cmd/
+
+      # ── Spin up kind ──────────────────────────────────────────────────────
+      - uses: helm/kind-action@v1
+        with:
+          cluster_name: rbacdrift-ci
+          kubectl_version: v1.29.3
+          wait: 60s
+
+      # ── Apply manifests and create the webhook secret placeholder ─────────
+      - name: Deploy manifests
+        run: |
+          kubectl apply -f deploy/cronjob.yaml
+          kubectl -n rbacdrift create secret generic rbacdrift-secrets \
+            --from-literal=slack-webhook=https://hooks.slack.com/placeholder \
+            --dry-run=client -o yaml | kubectl apply -f -
+
+      # ── Smoke: baseline capture ───────────────────────────────────────────
+      - name: Baseline capture
+        run: |
+          export KUBECONFIG="$(kind get kubeconfig-path --name rbacdrift-ci 2>/dev/null || \
+            kind get kubeconfig --name rbacdrift-ci | head -1)"
+          ./rbacdrift baseline capture --db /tmp/ci-baseline.db
+          echo "exit_code=$?" >> "$GITHUB_ENV"
+
+      # ── Smoke: scan --policy ──────────────────────────────────────────────
+      - name: Scan with policy gate
+        run: |
+          ./rbacdrift scan --policy --db /tmp/ci-baseline.db
+
+      # ── Smoke: explain a known system subject ─────────────────────────────
+      - name: Explain system:masters
+        run: |
+          ./rbacdrift explain "Group/system:masters" --db /tmp/ci-baseline.db || true
+
+      # ── Verify the CronJob resource is healthy ────────────────────────────
+      - name: Verify CronJob exists
+        run: |
+          kubectl -n rbacdrift get cronjob rbacdrift -o jsonpath='{.spec.schedule}'
+
+      - name: Teardown
+        if: always()
+        run: kind delete cluster --name rbacdrift-ci

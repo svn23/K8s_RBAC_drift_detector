@@ -1,0 +1,105 @@
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: rbacdrift
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: rbacdrift
+  namespace: rbacdrift
+automountServiceAccountToken: true
+---
+# Strictly read-only — zero write verbs, ever.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: rbacdrift-reader
+rules:
+  - apiGroups: ["rbac.authorization.k8s.io"]
+    resources:
+      - roles
+      - clusterroles
+      - rolebindings
+      - clusterrolebindings
+    verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["serviceaccounts"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: rbacdrift-reader
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: rbacdrift-reader
+subjects:
+  - kind: ServiceAccount
+    name: rbacdrift
+    namespace: rbacdrift
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: rbacdrift-db
+  namespace: rbacdrift
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: rbacdrift
+  namespace: rbacdrift
+spec:
+  schedule: "*/15 * * * *"
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          serviceAccountName: rbacdrift
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534
+            fsGroup: 65534
+          containers:
+            - name: rbacdrift
+              image: ghcr.io/yourorg/rbacdrift:latest
+              args:
+                - scan
+                - --policy
+                - --db=/data/rbacdrift.db
+              env:
+                - name: SLACK_WEBHOOK
+                  valueFrom:
+                    secretKeyRef:
+                      name: rbacdrift-secrets
+                      key: slack-webhook
+                      optional: true
+              volumeMounts:
+                - name: db
+                  mountPath: /data
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  cpu: 200m
+                  memory: 128Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+          volumes:
+            - name: db
+              persistentVolumeClaim:
+                claimName: rbacdrift-db
+          restartPolicy: OnFailure

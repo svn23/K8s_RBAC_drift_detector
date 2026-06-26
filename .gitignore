@@ -1,0 +1,24 @@
+# Binary
+rbacdrift
+rbacdrift.exe
+dist/
+
+# Test / coverage
+coverage.out
+*.test
+
+# Database files (never commit a baseline db)
+*.db
+
+# Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Go build cache
+vendor/

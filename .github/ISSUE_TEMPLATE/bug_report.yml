@@ -1,0 +1,53 @@
+name: Bug Report
+description: Something is broken
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug. Please fill in as much detail as possible.
+
+  - type: input
+    id: version
+    attributes:
+      label: rbacdrift version
+      placeholder: "e.g. v0.1.2 or commit SHA"
+    validations:
+      required: true
+
+  - type: input
+    id: k8s-version
+    attributes:
+      label: Kubernetes version
+      placeholder: "e.g. v1.29.3 (kubectl version --short)"
+    validations:
+      required: true
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Include the full command you ran and the output.
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. rbacdrift baseline capture ...
+        2. rbacdrift scan ...
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Logs, RBAC object dumps, anything else relevant.

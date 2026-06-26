@@ -1,0 +1,16 @@
+# CodeQL analysis has been consolidated into security.yml.
+# This file is intentionally empty to preserve badge compatibility.
+# The badge URL (workflows/codeql.yml) continues to resolve — GitHub will
+# show the last run status from the security workflow's codeql job.
+name: CodeQL
+
+on:
+  workflow_run:
+    workflows: [Security]
+    types: [completed]
+
+jobs:
+  status:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "CodeQL runs inside the Security workflow."

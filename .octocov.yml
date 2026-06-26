@@ -1,0 +1,9 @@
+coverage:
+  paths:
+    - coverage.out
+
+comment:
+  if: is_pull_request
+
+report:
+  if: is_default_branch
