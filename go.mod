@@ -1,11 +1,11 @@
 module github.com/yourorg/rbacdrift
 
-go 1.22
+go 1.25
 
 require (
 	github.com/open-policy-agent/opa v0.63.0
 	github.com/prometheus/client_golang v1.19.0
-	github.com/slack-go/slack v0.12.5
+	github.com/slack-go/slack v0.26.0
 	github.com/spf13/cobra v1.8.0
 	go.etcd.io/bbolt v1.3.9
 	k8s.io/api v0.29.3
@@ -33,7 +33,7 @@ require (
 	github.com/google/gofuzz v1.2.0 // indirect
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/gorilla/mux v1.8.1 // indirect
-	github.com/gorilla/websocket v1.5.0 // indirect
+	github.com/gorilla/websocket v1.5.3 // indirect
 	github.com/imdario/mergo v0.3.6 // indirect
 	github.com/inconshreveable/mousetrap v1.1.0 // indirect
 	github.com/josharian/intern v1.0.0 // indirect
